@@ -1,0 +1,11 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro pagination(page, query) %}
+{% if page.pages > 1 %}<nav class="d-flex align-items-center gap-3 py-3" aria-label="Phân trang">
+{% if page.has_prev %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(query, page=page.prev_num))) }}">Trang trước</a>{% endif %}
+<span>Trang {{ page.page }} / {{ page.pages }}</span>
+{% if page.has_next %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(query, page=page.next_num))) }}">Trang sau</a>{% endif %}
+</nav>{% endif %}
+{% endmacro %}
+{% macro password(key, required=true) %}
+<div class="input-group"><input class="form-control" type="password" name="{{ key }}" id="{{ key }}" maxlength="128" {% if required %}required{% endif %}><button class="btn btn-outline-secondary toggle-password" type="button" aria-label="Hiện mật khẩu" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+{% endmacro %}

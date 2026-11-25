@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf, pagination with context %}
+{% block main %}<div class="page-heading"><div><div class="eyebrow">{{ part.sku }}</div><h1>{{ part.name }}</h1></div><a class="btn btn-outline-primary" href="{{ url_for('stock.part_edit', key=part.id) }}">Sửa linh kiện</a></div>
+<section class="panel mb-4"><h2>Giao dịch kho</h2><p>Tồn {{ part.quantity }} · Ngưỡng {{ part.minimum }} · {{ part.price|money }} {% if part.quantity <= part.minimum %}<span class="badge text-bg-warning">Tồn thấp</span>{% endif %}</p>
+<form class="form-row" method="post" action="{{ url_for('stock.adjust', key=part.id) }}">{{ csrf() }}<input type="hidden" name="token" value="{{ token }}">
+<label>Loại giao dịch<select class="form-select" name="direction"><option value="in">Nhập kho</option><option value="out">Xuất kho</option></select></label>
+<label>Số lượng<input class="form-control" name="quantity" type="number" min="1" max="1000000" required></label>
+<label>Lý do<input class="form-control" name="note" maxlength="255" required></label><button class="btn btn-primary">Xác nhận</button></form></section>
+<section class="panel"><h2>Lịch sử kho</h2><div class="table-responsive"><table class="table"><thead><tr><th>Thời gian</th><th>Thay đổi</th><th>Lý do</th><th>Phụ trách</th></tr></thead><tbody>
+{% for move in page.items %}<tr><td>{{ move.created.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ '%+d'|format(move.delta) }}</td><td>{{ move.note }}{% if move.ticket %} · <a href="{{ url_for('repairs.detail', key=move.ticket.id) }}">{{ move.ticket.code }}</a>{% endif %}</td><td>{{ move.actor.name }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Chưa có giao dịch kho.</td></tr>{% endfor %}
+</tbody></table></div>{{ pagination(page, query) }}</section>{% endblock %}

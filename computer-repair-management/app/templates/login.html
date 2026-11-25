@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf, password with context %}
+{% block main %}<section class="panel auth-card">
+<div class="feature-icon"><i class="bi bi-shield-lock"></i></div>
+<h1>Đăng nhập</h1>
+<p class="text-secondary">Truy cập hệ thống quản lý sửa chữa.</p>
+<form method="post">{{ csrf() }}
+<label class="form-label" for="username">Tên đăng nhập</label>
+<input class="form-control mb-3" id="username" name="username" maxlength="60" autocomplete="username" required autofocus>
+<label class="form-label" for="password">Mật khẩu</label>{{ password('password') }}
+<button class="btn btn-primary w-100 mt-4">Đăng nhập</button></form>
+</section>{% endblock %}

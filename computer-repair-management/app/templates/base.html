@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or 'Đăng nhập' }} · RepairDesk</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% macro nav(endpoint, icon, label) %}
+<a class="nav-link {{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>
+{% endmacro %}
+{% if current_user.is_authenticated %}
+{% set role = current_user.role %}
+<div class="workspace">
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="{{ url_for('reports.dashboard') }}"><i class="bi bi-pc-display"></i> RepairDesk</a>
+<div class="nav flex-column">
+{{ nav('reports.dashboard', 'grid', 'Tổng quan') }}
+{{ nav('repairs.index', 'clipboard2-check', 'Phiếu sửa chữa' if role != 'tech' else 'Phiếu được giao') }}
+{% if role in ('admin','reception') %}
+{{ nav('desk.customers', 'people', 'Khách hàng') }}
+{{ nav('stock.index', 'boxes', 'Kho linh kiện') }}
+{{ nav('desk.services', 'tools', 'Dịch vụ') }}
+{{ nav('reports.invoices', 'receipt', 'Hóa đơn') }}
+{{ nav('reports.warranties', 'shield-check', 'Bảo hành') }}
+{{ nav('reports.report', 'bar-chart', 'Báo cáo') }}
+{% endif %}
+{% if role == 'admin' %}{{ nav('auth.accounts', 'person-gear', 'Tài khoản') }}{% endif %}
+{{ nav('repairs.lookup', 'search', 'Tra cứu') }}
+</div>
+<div class="sidebar-footer">
+{{ nav('auth.password', 'key', 'Đổi mật khẩu') }}
+<form method="post" action="{{ url_for('auth.signout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-link" type="submit"><i class="bi bi-box-arrow-right"></i>Đăng xuất</button></form>
+</div>
+</aside>
+<div class="content">
+<header class="topbar">
+<button type="button" class="btn btn-outline-secondary d-lg-none" id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Menu"><i class="bi bi-list"></i></button>
+<div class="top-context">{{ {'admin':'Quản trị hệ thống','reception':'Quầy tiếp nhận','tech':'Không gian kỹ thuật','customer':'Cổng khách hàng'}[role] }}</div>
+<div class="profile"><span class="avatar">{{ current_user.name[0]|upper }}</span><span>{{ current_user.name }}</span></div>
+</header>
+<main class="workspace-main">
+{% else %}
+<header class="public-header"><a class="brand" href="{{ url_for('auth.signin') }}"><i class="bi bi-pc-display"></i> RepairDesk</a><nav class="d-flex gap-3"><a href="{{ url_for('repairs.lookup') }}">Tra cứu</a><a href="{{ url_for('auth.signin') }}">Đăng nhập</a></nav></header>
+<main class="public-main">
+{% endif %}
+{% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{ category if category in ('success','danger') else 'info' }}" role="status">{{ message }}</div>{% endfor %}
+{% block main %}{% endblock %}
+</main>
+{% if current_user.is_authenticated %}</div></div>{% endif %}
+<script defer src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

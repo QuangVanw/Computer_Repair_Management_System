@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from 'macros.html' import pagination with context %}
+{% block main %}
+<div class="page-heading"><h1>{{ customer.name }}</h1><a class="btn btn-outline-primary" href="{{ url_for('desk.customer_edit', key=customer.id) }}">Sửa hồ sơ</a></div>
+<section class="panel mb-4"><dl class="details"><dt>Điện thoại</dt><dd>{{ customer.phone }}</dd><dt>Email</dt><dd>{{ customer.email or '—' }}</dd><dt>Địa chỉ</dt><dd>{{ customer.address or '—' }}</dd></dl></section>
+<section class="panel"><h2>Lịch sử sửa chữa</h2><div class="table-responsive"><table class="table"><thead><tr><th>Mã phiếu</th><th>Thiết bị</th><th>Trạng thái</th></tr></thead><tbody>
+{% for item in page.items %}<tr><td><a href="{{ url_for('repairs.detail', key=item.id) }}">{{ item.code }}</a></td><td>{{ item.device }}</td><td>{{ status[item.status] }}</td></tr>{% else %}<tr><td colspan="3" class="empty">Chưa có lịch sử sửa chữa.</td></tr>{% endfor %}
+</tbody></table></div>{{ pagination(page, query) }}</section>{% endblock %}

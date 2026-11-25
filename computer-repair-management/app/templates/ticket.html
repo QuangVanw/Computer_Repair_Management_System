@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block main %}
+<div class="page-heading"><div><div class="eyebrow">{{ item.code }}</div><h1>{{ item.device }}</h1></div><span class="status">{{ status[item.status] }}</span></div>
+<div class="split mb-4"><section class="panel"><h2>Thiết bị và tiếp nhận</h2><dl class="details">
+<dt>Khách hàng</dt><dd>{% if desk %}<a href="{{ url_for('desk.customer', key=item.customer_id) }}">{{ item.customer.name }}</a>{% else %}{{ item.customer.name }}{% endif %}</dd>
+<dt>Số sê-ri</dt><dd>{{ item.serial or '—' }}</dd><dt>Ngày tiếp nhận</dt><dd>{{ item.created.strftime('%d/%m/%Y %H:%M') }}</dd>
+<dt>Tình trạng</dt><dd class="multiline">{{ item.condition }}</dd>
+{% if staff %}<dt>Kỹ thuật viên</dt><dd>{{ item.technician.name if item.technician else 'Chưa phân công' }}</dd>{% endif %}
+<dt>Hạn bảo hành</dt><dd>{{ item.warranty_until.strftime('%d/%m/%Y') if item.warranty_until else '—' }}</dd>
+</dl>
+{% if item.photos %}<div class="photo-grid mb-3">{% for image in item.photos %}<a href="{{ url_for('repairs.photo', key=item.id, photo_id=image.id) }}"><img src="{{ url_for('repairs.photo', key=item.id, photo_id=image.id) }}" alt="Ảnh thiết bị {{ loop.index }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+<a class="btn btn-outline-primary btn-sm" href="{{ url_for('reports.pdf', key=item.id, kind='receipt') }}"><i class="bi bi-file-earmark-pdf"></i> Phiếu tiếp nhận PDF</a></section>
+<section class="panel"><h2>Tiến độ</h2>
+{% if actions %}<div class="d-flex flex-wrap gap-2 mb-3">{% for action, label in actions %}<form method="post" action="{{ url_for('repairs.update', key=item.id, action=action) }}">{{ csrf() }}{% if action == 'approve' %}<input type="hidden" name="token" value="{{ item.approval_token }}">{% endif %}<button class="btn btn-sm {{ 'btn-outline-danger' if action == 'cancel' else 'btn-primary' }}">{{ label }}</button></form>{% endfor %}</div>{% endif %}
+{% if desk and item.status not in ('delivered','cancelled') and technicians %}
+<form class="form-row mb-3" method="post" action="{{ url_for('repairs.update', key=item.id, action='assign') }}">{{ csrf() }}
+<label>Kỹ thuật viên<select class="form-select" name="tech_id" required><option value="">Chọn kỹ thuật viên</option>{% for u in technicians %}<option value="{{ u.id }}" {% if u.id == item.tech_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label><button class="btn btn-outline-primary">Phân công</button></form>{% endif %}
+{% if desk and item.status == 'delivered' %}
+<form class="form-row mb-3" method="post" action="{{ url_for('repairs.update', key=item.id, action='warranty') }}">{{ csrf() }}<label>Số ngày bảo hành từ hôm nay<input name="days" class="form-control" required type="number" min="0" max="3650"></label><button class="btn btn-outline-primary">Cập nhật</button></form>{% endif %}
+{% if staff %}
+{% if item.status not in ('delivered','cancelled') %}<form class="form-row mb-3" method="post" action="{{ url_for('repairs.update', key=item.id, action='note') }}">{{ csrf() }}<label>Ghi chú nội bộ<input class="form-control" name="note" maxlength="600" required></label><button class="btn btn-outline-primary">Thêm</button></form>{% endif %}
+<ul class="timeline">{% for h in item.history|reverse %}<li><strong>{{ h.text }}</strong><small>{{ h.created.strftime('%d/%m %H:%M') }} · {{ h.actor.name }}</small></li>{% endfor %}</ul>
+{% else %}<p>Trạng thái hiện tại: <strong>{{ status[item.status] }}</strong>.</p>{% endif %}
+</section></div>
+{% if staff or item.status in ('pending','repairing','completed','delivered') %}
+<section class="panel mb-4"><h2>Báo giá</h2>
+{% if editable %}
+{% for kind, catalog, label in [('service',services,'Dịch vụ'),('part',parts,'Linh kiện')] %}
+<form class="form-row mb-3" method="post" action="{{ url_for('repairs.update', key=item.id, action='line') }}">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}">
+<label>{{ label }}<select class="form-select" name="catalog_id" required><option value="">Chọn {{ label|lower }}</option>{% for c in catalog %}<option value="{{ c.id }}">{{ c.name }} · {{ c.price|money }}{% if kind == 'part' %} · Tồn {{ c.quantity }}{% endif %}</option>{% endfor %}</select></label>
+<label>Số lượng<input class="form-control" type="number" name="quantity" value="1" min="1" max="100" required></label><button class="btn btn-outline-primary" {% if not catalog %}disabled{% endif %}>Thêm {{ label|lower }}</button>
+</form>{% endfor %}{% endif %}
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Hạng mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th>{% if staff %}<th>Thao tác</th>{% endif %}</tr></thead><tbody>
+{% for line in item.quotes %}<tr><td>{{ line.name }}</td><td>{{ line.quantity }}</td><td>{{ line.price|money }}</td><td>{{ line.total|money }}</td>
+{% if staff %}<td>{% if editable %}{% set line_action = 'remove-line' %}{% elif item.status == 'repairing' and line.part_id and not line.used and current_user.role in ('tech','admin') %}{% set line_action = 'use' %}{% else %}{% set line_action = '' %}{% endif %}
+{% if line_action %}<form method="post" action="{{ url_for('repairs.update', key=item.id, action=line_action) }}">{{ csrf() }}<input type="hidden" name="line_id" value="{{ line.id }}"><button class="btn btn-sm btn-outline-primary">{{ 'Bỏ' if editable else 'Xác nhận sử dụng' }}</button></form>{% elif line.used %}Đã xuất kho{% endif %}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ 5 if staff else 4 }}" class="empty">Chưa có hạng mục.</td></tr>{% endfor %}
+</tbody></table></div><div class="text-end fw-bold">Tổng báo giá {{ total|money }}</div></section>{% endif %}
+{% if item.invoice %}{% set inv = item.invoice %}
+<section class="panel"><div class="page-heading"><h2>Hóa đơn {{ inv.code }}</h2><a class="btn btn-outline-primary btn-sm" href="{{ url_for('reports.pdf', key=item.id, kind='invoice') }}">Tải hóa đơn PDF</a></div>
+<dl class="details"><dt>Tổng cộng</dt><dd>{{ inv.total|money }}</dd><dt>Đã thanh toán</dt><dd>{{ inv.paid|money }}</dd><dt>Còn lại</dt><dd>{{ (inv.total - inv.paid)|money }}</dd></dl>
+{% if desk and item.status == 'completed' and inv.total > inv.paid %}
+<form class="form-row mb-3" method="post" action="{{ url_for('repairs.update', key=item.id, action='pay') }}">{{ csrf() }}<input type="hidden" name="token" value="{{ token }}">
+<label>Số tiền (₫)<input name="amount" class="form-control" type="number" min="1" max="{{ inv.total - inv.paid }}" required></label><label>Phương thức<select name="method" class="form-select"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></label><button class="btn btn-primary">Ghi nhận thanh toán</button></form>{% endif %}
+{% if inv.payments %}<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Thời gian</th><th>Phương thức</th><th>Số tiền</th></tr></thead><tbody>{% for p in inv.payments %}<tr><td>{{ p.created.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ 'Tiền mặt' if p.method == 'cash' else 'Chuyển khoản' }}</td><td>{{ p.amount|money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>{% endif %}{% endblock %}

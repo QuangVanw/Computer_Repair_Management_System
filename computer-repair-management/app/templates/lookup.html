@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block main %}<section class="panel form-panel"><h1>Tra cứu sửa chữa</h1><form method="get">
+<label for="code" class="form-label">Mã trên phiếu tiếp nhận</label><div class="input-group"><input class="form-control" id="code" name="code" value="{{ code }}" maxlength="24" placeholder="SC-…" required><button class="btn btn-primary">Tra cứu</button></div></form>
+{% if code %}<div class="alert alert-{{ 'info' if result else 'warning' }} mt-3 mb-0" role="status">{{ result or 'Không tìm thấy phiếu với mã đã nhập.' }}</div>{% endif %}</section>{% endblock %}

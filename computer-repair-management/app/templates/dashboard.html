@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block main %}
+<div class="page-heading"><div><div class="eyebrow">KHÔNG GIAN LÀM VIỆC</div><h1>Tổng quan</h1></div>{% if current_user.role in ('admin','reception') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> Tiếp nhận thiết bị</a>{% endif %}</div>
+<div class="stats">{% for label, count in stats %}<article class="panel stat"><div class="feature-icon"><i class="bi bi-{{ ['clipboard2','tools','wallet2','exclamation-circle','boxes'][loop.index0] }}"></i></div><div>{{ label }}</div><strong>{{ count }}</strong></article>{% endfor %}</div>
+{% if chart %}<section class="panel mb-4"><h2>Doanh thu 7 ngày</h2><div class="chart-box"><canvas id="revenue" role="img" aria-label="Biểu đồ doanh thu 7 ngày"></canvas></div><script type="application/json" id="revenue-data">{{ chart.items()|list|tojson }}</script></section>{% endif %}
+<section class="panel"><h2>Phiếu gần đây</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Mã phiếu</th><th>Thiết bị</th><th>Trạng thái</th><th>Ngày tiếp nhận</th></tr></thead><tbody>
+{% for item in recent %}<tr><td><a href="{{ url_for('repairs.detail', key=item.id) }}">{{ item.code }}</a></td><td>{{ item.device }}</td><td><span class="status">{{ status[item.status] }}</span></td><td>{{ item.created.strftime('%d/%m/%Y') }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Chưa có phiếu sửa chữa.</td></tr>{% endfor %}
+</tbody></table></div></section>{% endblock %}
+{% block scripts %}{% if chart %}<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7"></script><script defer src="{{ url_for('static', filename='chart.js') }}"></script>{% endif %}{% endblock %}

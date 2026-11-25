@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block main %}<h1>{{ title }}</h1><section class="panel form-panel">
+{% if not customers %}<div class="alert alert-info">Cần có hồ sơ khách hàng trước khi tiếp nhận. <a href="{{ url_for('desk.customer_edit') }}">Tạo khách hàng</a></div>{% endif %}
+<form method="post" enctype="multipart/form-data">{{ csrf() }}
+<label for="customer_id" class="form-label">Khách hàng</label><select id="customer_id" name="customer_id" class="form-select mb-3" required><option value="">Chọn khách hàng</option>{% for c in customers %}<option value="{{ c.id }}" {% if c.id|string == values.get('customer_id') %}selected{% endif %}>{{ c.name }} · {{ c.phone }}</option>{% endfor %}</select>
+<label for="device" class="form-label">Tên thiết bị</label><input class="form-control mb-3" name="device" id="device" maxlength="160" value="{{ values.get('device','') }}" required>
+<label for="serial" class="form-label">Số sê-ri</label><input class="form-control mb-3" name="serial" id="serial" maxlength="120" value="{{ values.get('serial','') }}">
+<label for="condition" class="form-label">Tình trạng và phụ kiện đi kèm</label><textarea class="form-control mb-3" name="condition" id="condition" rows="5" maxlength="3000" required>{{ values.get('condition','') }}</textarea>
+<label for="photos" class="form-label">Ảnh thiết bị (tối đa 4 ảnh)</label><input class="form-control mb-4" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<button class="btn btn-primary" {% if not customers %}disabled{% endif %}>Tạo phiếu tiếp nhận</button>
+</form></section>{% endblock %}

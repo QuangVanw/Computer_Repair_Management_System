@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'macros.html' import pagination with context %}
+{% block main %}
+<div class="page-heading"><h1>{{ title }}</h1>{% if primary %}<a class="btn btn-primary" href="{{ primary[1] }}"><i class="bi bi-plus-lg"></i> {{ primary[0] }}</a>{% endif %}</div>
+<section class="panel"><form method="get" class="filterbar">
+<input class="form-control" name="q" value="{{ query.get('q','') }}" aria-label="Tìm kiếm" placeholder="Tìm kiếm…" maxlength="120">
+{% for key, label, options in filters %}<select class="form-select" name="{{ key }}" aria-label="{{ label }}"><option value="">{{ label }} · Tất cả</option>{% for id, text in options %}<option value="{{ id }}" {% if id == query.get(key) %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>{% endfor %}
+<button class="btn btn-outline-primary">Lọc</button></form>
+<div class="table-responsive"><table class="table align-middle"><thead><tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}<th>Thao tác</th></tr></thead><tbody>
+{% for cells, link in rows %}<tr>{% for cell in cells %}<td>{{ cell if cell is not none else '—' }}</td>{% endfor %}<td><a href="{{ link }}">Chi tiết</a></td></tr>
+{% else %}<tr><td colspan="{{ columns|length + 1 }}" class="empty">Chưa có dữ liệu phù hợp.</td></tr>{% endfor %}
+</tbody></table></div>{{ pagination(page, query) }}</section>{% endblock %}

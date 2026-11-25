@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf, password with context %}
+{% block main %}<h1>{{ title }}</h1><section class="panel form-panel">
+<form method="post">{{ csrf() }}
+{% for key, label, type, required in fields %}
+<div class="mb-3"><label class="form-label" for="{{ key }}">{{ label }}</label>
+{% if type is not string %}
+<select class="form-select" name="{{ key }}" id="{{ key }}" {% if required %}required{% endif %}>
+<option value="">Chọn {{ label|lower }}</option>
+{% for id, text in type %}<option value="{{ id }}" {% if id|string == values.get(key)|string %}selected{% endif %}>{{ text }}</option>{% endfor %}
+</select>
+{% elif type == 'password' %}{{ password(key, required) }}
+{% else %}<input class="form-control" type="{{ type }}" name="{{ key }}" id="{{ key }}" value="{{ values.get(key, '') if values.get(key) is not none else '' }}" {% if type == 'number' %}min="0"{% endif %} {% if required %}required{% endif %}>
+{% endif %}</div>
+{% endfor %}<button class="btn btn-primary">Lưu thông tin</button></form></section>{% endblock %}
